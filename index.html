@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Operativo - Informe Hospital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=2" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <span>Informe Hospital</span>
+        <small>Operacion y productividad</small>
+        <div class="brand-logos">
+          <img src="logo.png" alt="Logo principal" class="brand-logo" />
+          <img src="logo%20quick.webp" alt="Logo secundario" class="brand-logo" />
+        </div>
+      </div>
+      <nav class="sidebar__nav">
+        <button type="button" class="nav-btn is-active" data-page="overview">Resumen ejecutivo</button>
+        <button type="button" class="nav-btn" data-page="productividad">Productividad</button>
+        <button type="button" class="nav-btn" data-page="tiempos">Tiempos operativos</button>
+        <button type="button" class="nav-btn" data-page="cumplimiento">Cumplimiento</button>
+        <button type="button" class="nav-btn" data-page="ejecutivo">Comparativos</button>
+        <button type="button" class="nav-btn" data-page="insights">Insights</button>
+        <button type="button" class="nav-btn" data-page="informes">Informes</button>
+      </nav>
+    </aside>
+    <main class="main">
+    <section class="filters filters--global" id="filtros">
+      <div class="filters__header">
+        <div>
+          <p class="eyebrow">Filtros operativos</p>
+          <h1>Panel de control</h1>
+          <p class="sub">Selecciona rangos y parametros para actualizar cada modulo.</p>
+        </div>
+        <div class="filters__meta">
+          <div class="pill" id="last-updated">Actualizando…</div>
+          <div class="pill" id="row-count">0 registros</div>
+          <div class="pill" id="config-status">Verificando acceso…</div>
+          <button class="btn btn--ghost collapse-btn" id="toggle-filters">Ocultar panel</button>
+        </div>
+      </div>
+      <div class="filter-summary" id="filter-summary">Mostrando todos los dias</div>
+      <div class="filters__row">
+        <div class="filter">
+          <label>Fecha inicial</label>
+          <input type="date" id="filter-start-date" />
+          <input type="time" id="filter-start-time" />
+        </div>
+        <div class="filter">
+          <label>Fecha final</label>
+          <input type="date" id="filter-end-date" />
+          <input type="time" id="filter-end-time" />
+        </div>
+        <div class="filter">
+          <label>Recurso</label>
+          <select id="filter-resource"></select>
+        </div>
+        <div class="filter">
+          <label>Turno</label>
+          <select id="filter-shift"></select>
+        </div>
+      </div>
+      <div class="filters__row">
+        <div class="filter">
+          <label>Tipo de traslado</label>
+          <select id="filter-service"></select>
+        </div>
+        <div class="filter">
+          <label>Servicio</label>
+          <select id="filter-site"></select>
+        </div>
+        <div class="filter">
+          <label>Estado</label>
+          <select id="filter-status"></select>
+        </div>
+      </div>
+      <div class="filters__row filters__row--actions">
+        <button type="button" class="btn" id="apply-filters">Aplicar filtros</button>
+        <button type="button" class="btn btn--ghost" id="reset-filters">Restablecer</button>
+        <div class="export">
+          <button type="button" class="btn btn--ghost" id="export-pdf">Exportar PDF</button>
+          <button type="button" class="btn btn--ghost" id="export-excel">Exportar Excel</button>
+          <button type="button" class="btn btn--ghost" id="export-image">Exportar Imagen</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="page page--active" data-page="overview">
+      <section class="kpis" id="kpis"></section>
+    </div>
+
+    <div class="page" data-page="productividad">
+      <section class="module" id="mod-productividad">
+      <div class="module__header">
+        <h2>Productividad por recurso</h2>
+        <p>Servicios atendidos, ritmo diario y ranking operativo.</p>
+      </div>
+      <div class="alerts" id="alerts-productividad"></div>
+      <div class="module__row">
+        <div class="card">
+          <h3>Tabla productividad</h3>
+          <div class="table" id="productivity-table"></div>
+        </div>
+        <div class="card">
+          <h3>Ranking</h3>
+          <div class="ranking" id="productivity-ranking"></div>
+        </div>
+      </div>
+      <div class="module__row module__row--full">
+        <div class="card chart-card">
+          <h3>Barras por recurso</h3>
+          <canvas id="productivity-bar"></canvas>
+        </div>
+      </div>
+      </section>
+    </div>
+
+    <div class="page" data-page="tiempos">
+      <section class="module" id="mod-tiempos">
+      <div class="module__header">
+        <h2>Tiempos operativos</h2>
+        <p>Intervalos entre servicios, distribucion de duraciones y carga horaria.</p>
+      </div>
+      <div class="alerts" id="alerts-tiempos"></div>
+      <div class="module__row module__row--full">
+        <div class="card chart-card">
+          <h3>Linea de tiempo</h3>
+          <canvas id="timeline-line"></canvas>
+          <div class="table" id="time-summary"></div>
+        </div>
+      </div>
+      <div class="module__row">
+        <div class="card">
+          <h3>Heatmap horario</h3>
+          <div id="heatmap" class="heatmap"></div>
+          <div id="heatmap-legend" class="heatmap-legend"></div>
+        </div>
+        <div class="card chart-card">
+          <h3>Histograma de duraciones</h3>
+          <canvas id="duration-hist"></canvas>
+        </div>
+      </div>
+      </section>
+    </div>
+
+    <div class="page" data-page="cumplimiento">
+      <section class="module" id="mod-cumplimiento">
+      <div class="module__header">
+        <h2>Cumplimiento operativo</h2>
+        <p>Estado de servicios y nivel de cumplimiento por recurso.</p>
+      </div>
+      <div class="alerts" id="alerts-cumplimiento"></div>
+      <div class="module__row">
+        <div class="card chart-card">
+          <h3>Resumen estados</h3>
+          <canvas id="compliance-donut"></canvas>
+        </div>
+        <div class="card">
+          <h3>Semaforo</h3>
+          <div id="compliance-traffic" class="traffic"></div>
+        </div>
+      </div>
+      <div class="module__row module__row--full">
+        <div class="card chart-card">
+          <h3>Cumplimiento por recurso</h3>
+          <canvas id="compliance-bar"></canvas>
+        </div>
+      </div>
+      </section>
+    </div>
+
+    <div class="page" data-page="ejecutivo">
+      <section class="module" id="mod-ejecutivo">
+      <div class="module__header">
+        <h2>Comparativos ejecutivos</h2>
+        <p>Tendencias y comparativos para liderazgo operativo.</p>
+      </div>
+      <div class="alerts" id="alerts-ejecutivo"></div>
+      <div class="module__row module__row--full">
+        <div class="card chart-card">
+          <h3>Comparativo servicios por turno</h3>
+          <canvas id="shift-compare"></canvas>
+        </div>
+      </div>
+      <div class="module__row module__row--full">
+        <div class="card chart-card">
+          <h3>Tendencia diaria</h3>
+          <canvas id="daily-trend"></canvas>
+        </div>
+      </div>
+      </section>
+    </div>
+
+    <div class="page" data-page="insights">
+      <section class="module" id="mod-insights">
+      <div class="module__header">
+        <h2>Insights automaticos</h2>
+        <p>Hallazgos clave y oportunidades de ajuste operativo.</p>
+      </div>
+      <div class="alerts" id="alerts-insights"></div>
+      <div class="card">
+        <div id="insights" class="insights"></div>
+      </div>
+      </section>
+    </div>
+
+    <div class="page" data-page="informes">
+      <section class="module" id="mod-informes">
+      <div class="module__header">
+        <h2>Informes adicionales sugeridos</h2>
+        <p>Reportes recomendados segun la estructura actual del Sheet.</p>
+      </div>
+      <div class="alerts" id="alerts-informes"></div>
+      <div class="card">
+        <div id="extra-reports" class="reports"></div>
+      </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <span>Informe Hospital - Dashboard local</span>
+      <span>Actualiza al abrir el HTML</span>
+    </footer>
+    </main>
+  </div>
+
+  <script src="script.js?v=2"></script>
+</body>
+</html>
